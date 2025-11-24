@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Einkaufsplaner</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+<header>
+    <div class="logo" title="About Us">
+        <img src="images/logo.png" alt="SnackStack Logo">
+        <p>About Us</p>
+    </div>
+    <h1>Einkaufsplaner</h1>
+    <div class="favorite-icon" title="Favoriten" onclick="openFavoritePopup()">
+        <img src="images/favorit.png" alt="Favoriten Symbol" style="width: 70px; height: 70px;">
+        <p>Favoriten</p>
+    </div>
+    <div class="fridge-icon" title="Kühlschrank" onclick="toggleFridge()">
+        <img src="images/freezer.png" alt="Kühlschrank Symbol" style="width: 130px; height: 130px;">
+        <p>Kühlschrank</p>
+    </div>
+    <div class="kochstatistiken-icon" title="Kochstatistik" onclick="openStatisticsModal()">
+        <img src="images/statistiken.png" alt="Koch Symbol" style="width: 130px; height: 130px;">
+        <p>Kochstatistik</p>
+    </div>
+    <div class="recipeBook-icon" title="Wochenessensplan" onclick="toggleMealPlan()">
+        <img src="images/rezeptbuch.png" alt="Kalendersymbol" style="width: 110px; height: 110px;">
+        <p>Wochenessensplan</p>
+    </div>
+</header>
+
+
+<main>
+    <div class="card hidden" id="meal-plan">
+        <button onclick="navigateToCustomRecipeForm()">Eigenes Rezept hinzufügen</button>
+        <h2>Wochenessensplan erstellen</h2>
+
+        <div class="form-row">
+            <label for="meal-type">Mahlzeit:</label>
+            <select id="meal-type" name="meal-type">
+                <option value="fruehstueck">Frühstück</option>
+                <option value="mittagessen">Mittagessen</option>
+                <option value="abendessen">Abendessen</option>
+                <option value="dessert">Desserts</option>
+                <option value="snacks">Snacks</option>
+            </select>
+        </div>
+
+        <div class="form-row">
+            <label for="time">Uhrzeit:</label>
+            <select id="time" name="time"></select>
+        </div>
+
+        <div class="form-row">
+            <label for="recipe-category">Kategorie:</label>
+            <select id="recipe-category" onchange="filterRecipesByCategory(this.value)">
+                <option value="">Wähle eine Kategorie...</option>
+                <option value="Alle Rezepte">Alle Rezepte</option>
+                <option value="Vegetarisch">Vegetarisch</option>
+                <option value="Vegan">Vegan</option>
+                <option value="Dessert">Dessert</option>
+                <option value="International">International</option>
+            </select>
+        </div>
+
+        <div class="form-row">
+            <label for="recipe-name">Rezeptname:</label>
+            <select id="recipe-name" onchange="displayIngredients()" disabled>
+                <option value="">Wähle ein Rezept...</option>
+            </select>
+        </div>
+
+        <div class="form-row">
+            <label for="search-recipe">Suche Rezept:</label>
+            <input type="text" id="search-recipe" placeholder="Rezeptnamen, Schwierigkeitsgrad oder Zubereitungszeit eingeben...">
+            <ul id="search-results" class="hidden"></ul>
+        </div>
+
+        <h3>Zutaten für das ausgewählte Rezept:</h3>
+        <div class="portion-control">
+            <button onclick="updatePortions(-2)">-</button>
+            <span id="portion-count">4 Portionen</span>
+            <button onclick="updatePortions(2)">+</button>
+        </div>
+        <ul id="recipe-ingredients"></ul>
+        <div id="recipe-info" class="recipe-info">
+            <div class="sectionOne">
+                <h3 class="section-title">Zusätzliche Informationen</h3>
+                <div id="dynamic-info" class="info-content">
+                    <p id="preparation-time"> <span></span></p>
+                    <p id="difficulty"> <span></span></p>
+                </div>
+            </div>
+            <div class="sectionTwo">
+                <h3 class="section-title">Nährwerte</h3>
+                <div id="recipe-nutrients" class="nutritional-info">
+                    <!-- Dynamically Rendered Nutritional Information -->
+                </div>
+            </div>
+            <div class="section">
+                <h3 class="section-title">Zubereitungsschritte</h3>
+                <ul id="recipe-steps" class="steps-list">
+                    <!-- Dynamically Rendered Steps -->
+                </ul>
+            </div>
+        </div>
+        <button onclick="addIngredientsToList()">Zur Liste hinzufügen</button>
+
+        <div style="text-align: right;">
+            <img id="favorite-icon" src="images/heart-outline.png" alt="Favorit"
+                 style="width: 40px; height: 40px; cursor: pointer; display: none;"
+                 onclick="toggleFavoriteRecipe()">
+        </div>
+    </div>
+
+    <div id="favorite-popup" class="popup hidden">
+        <div class="popup-content">
+            <span class="close-button" onclick="closeFavoritePopup()">&times;</span>
+            <h2>Deine Favoriten</h2>
+            <ul id="favorite-recipes-list">
+            </ul>
+        </div>
+    </div>
+
+    <div id="team-popup" class="modal hidden">
+        <div class="modal-content">
+            <button class="close-button" onclick="closeTeamPopup()">×</button>
+            <h2>Unser Team</h2>
+            <div class="team-member">
+                <img src="images/erstesBild.jpg" alt="Melissa Posluoglu" class="team-image" title="Melissa Posluoglu">
+                <p><strong>Erstes Teammitglied:</strong><br>
+                    Name: Melissa Posluoglu<br>
+                    Studiengang: Software Engineering, 5. FS</p>
+            </div>
+            <div class="team-member">
+                <img src="images/zweitesBild.jpg" alt="Jessica Belovs" class="team-image" title="Jessica Belovs">
+                <p><strong>Zweites Teammitglied:</strong><br>
+                Name: Jessica Belovs<br>
+                Studiengang: Software Engineering, 5. FS</p>
+            </div>
+            <div class="team-member">
+                <img src="images/drittesBild.jpg" alt="Dragos Ioan-Giurgi" class="team-image" title="Dragos Ioan-Giurgi">
+            <p><strong>Drittes Teammitglied:</strong><br>
+                Name: Dragos Ioan-Giurgi<br>
+                Studiengang: Software Engineering, 3. FS</p>
+            </div>
+            <div class="how-to-use-link">
+                <a href="#" onclick="openHowToUsePopup()">How To Use Website</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="central-card" id="shopping-list">
+        <h2>Einkaufsliste</h2>
+        <ul id="shopping-list-items">
+            <li><input type="checkbox"> <input type="text" placeholder="Artikel hinzufügen..."></li>
+        </ul>
+        <button class="no-pdf" onclick="selectAllItems()">Alle Artikel auswählen</button>
+        <button class="no-pdf" onclick="addItem()">Neuen Artikel hinzufügen</button>
+        <button class="no-pdf" onclick="deleteSelectedItems()">Ausgewählte Artikel löschen</button>
+    </div>
+
+    <div class="calendar-section">
+        <h2>Wochenkalender</h2>
+        <div>
+            <label for="week-start">Startdatum der Woche:</label>
+            <input type="date" id="week-start" />
+        </div>
+        <div class="week-calendar">
+            <div class="day" id="monday">
+                <h3>Montag</h3>
+                <ul id="monday-recipes"></ul>
+                <button onclick="addRecipeToDay('monday')">Rezept hinzufügen</button>
+            </div>
+            <div class="day" id="tuesday">
+                <h3>Dienstag</h3>
+                <ul id="tuesday-recipes"></ul>
+                <button onclick="addRecipeToDay('tuesday')">Rezept hinzufügen</button>
+            </div>
+            <div class="day" id="wednesday">
+                <h3>Mittwoch</h3>
+                <ul id="wednesday-recipes"></ul>
+                <button onclick="addRecipeToDay('wednesday')">Rezept hinzufügen</button>
+            </div>
+            <div class="day" id="thursday">
+                <h3>Donnerstag</h3>
+                <ul id="thursday-recipes"></ul>
+                <button onclick="addRecipeToDay('thursday')">Rezept hinzufügen</button>
+            </div>
+            <div class="day" id="friday">
+                <h3>Freitag</h3>
+                <ul id="friday-recipes"></ul>
+                <button onclick="addRecipeToDay('friday')">Rezept hinzufügen</button>
+            </div>
+            <div class="day" id="saturday">
+                <h3>Samstag</h3>
+                <ul id="saturday-recipes"></ul>
+                <button onclick="addRecipeToDay('saturday')">Rezept hinzufügen</button>
+            </div>
+            <div class="day" id="sunday">
+                <h3>Sonntag</h3>
+                <ul id="sunday-recipes"></ul>
+                <button onclick="addRecipeToDay('sunday')">Rezept hinzufügen</button>
+            </div>
+            <button onclick="exportToCalendar()">Wochenkalender exportieren</button>
+        </div>
+    </div>
+
+    <div id="fridge-popup" class="fridge-popup">
+        <button class="close-button" onclick="closeFridgePopup()">×</button>
+        <h2>Deine Kühlschrankliste</h2>
+        <ul id="fridge-items"></ul>
+        <button onclick="addFridgeItem()">Neue Zutat hinzufügen</button>
+
+        <h3>Passende Rezepte:</h3>
+        <div id="fridge-recipes" class="fridge-recipes">
+        </div>
+    </div>
+
+
+
+    <div id="challenge-popup">
+        <button class="close-button" onclick="closeChallengePopup()">✖</button>
+        <h2>Tägliche Herausforderung</h2>
+        <p id="challenge-text"></p>
+    </div>
+
+    <div class="card hidden" id="custom-recipe-form">
+        <h2>Eigenes Rezept hinzufügen</h2>
+        <div class="form-row">
+            <label for="custom-title">Rezepttitel:</label>
+            <input type="text" id="custom-title" placeholder="Gib den Titel deines Rezepts ein...">
+        </div>
+
+        <div class="form-row">
+            <label for="custom-mealtime">Mahlzeit:</label>
+            <select id="custom-mealtime" name="custom-mealtime">
+                <option value="">Wähle eine Mahlzeit...</option>
+                <option value="Frühstück">Frühstück</option>
+                <option value="Mittagessen">Mittagessen</option>
+                <option value="Abendessen">Abendessen</option>
+                <option value="Dessert">Dessert</option>
+                <option value="Snacks">Snacks</option>
+            </select>
+        </div>
+
+        <div class="form-row">
+            <label for="custom-category">Kategorie:</label>
+            <select id="custom-category" name="custom-category">
+                <option value="">Wähle eine Kategorie(mehrere möglich)...</option>
+                <option value="Alle Rezepte">Vegetarisch</option>
+                <option value="Vegetarisch">Vegetarisch</option>
+                <option value="Vegan">Vegan</option>
+                <option value="International">International</option>
+                <option value="Dessert">Dessert</option>
+            </select>
+        </div>
+
+        <div class="form-row">
+            <label for="custom-preparation-time">Zubereitungszeit:</label>
+            <input type="text" id="custom-preparation-time" placeholder="Gib die Zubereitungszeit an (z. B. 30 Min.)">
+        </div>
+
+        <div class="form-row">
+            <label for="custom-difficulty">Schwierigkeitsgrad:</label>
+            <select id="custom-difficulty">
+                <option value="leicht">Leicht</option>
+                <option value="mittel">Mittel</option>
+                <option value="schwer">Schwer</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <h3>Nährwerte (pro Portion):</h3>
+            <label for="custom-calories">Kalorien (kcal):</label>
+            <input type="number" id="custom-calories" placeholder="z. B. 200">
+
+            <label for="custom-proteins">Proteine (g):</label>
+            <input type="number" id="custom-proteins" placeholder="z. B. 15">
+
+            <label for="custom-carbs">Kohlenhydrate (g):</label>
+            <input type="number" id="custom-carbs" placeholder="z. B. 30">
+
+            <label for="custom-fats">Fette (g):</label>
+            <input type="number" id="custom-fats" placeholder="z. B. 10">
+        </div>
+
+        <h3>Zutaten:</h3>
+        <ul id="custom-ingredients-list">
+            <li class="ingredient-row">
+                <input type="text" class="custom-ingredient" placeholder="Zutat">
+                <input type="text" class="custom-amount" placeholder="Menge (z. B. 200g)">
+                <button onclick="removeCustomIngredient(this)" class="delete-button">Löschen</button>
+            </li>
+        </ul>
+        <button class="button-container" onclick="addCustomIngredient()">Zutat hinzufügen</button>
+        <h3>Zubereitungsschritte:</h3>
+        <ul id="preparation-steps-list">
+            <li class="step-row">
+                <span class="step-number">1</span>
+                <textarea class="step-description" placeholder="Beschreibung des Schritts..."></textarea>
+                <button onclick="removeStep(this)" class="delete-button">Löschen</button>
+            </li>
+        </ul>
+        <button class="button-container" onclick="addStep()">Schritt hinzufügen</button>
+        <div class="form-row">
+            <label for="custom-image">Bild hinzufügen:</label>
+            <input type="file" id="custom-image" accept="image/*">
+            <button id="info-button" class="info-button" onclick="showInfo()">ℹ️</button>
+        </div>
+        <div class="button-container">
+            <button onclick="submitCustomRecipe()">Rezept speichern</button>
+            <button onclick="navigateToMealPlan()">Zurück zum Wochenessensplan</button>
+        </div>
+    </div>
+
+
+    <div id="statistics-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeStatisticsModal()">&times;</span>
+            <h2>Kochstatistik</h2>
+            <canvas id="statistics-chart"></canvas>
+        </div>
+    </div>
+
+
+
+    <!-- Pop-up für die Anleitung -->
+    <div id="how-to-use-popup" class="modal hidden" style="display: none;">
+        <button class="close-button" onclick="closeHowToUsePopup()">×</button>
+        <div class="how-to-use-content">
+            <h2>Anleitung zur Nutzung der Webseite</h2>
+            <ol>
+                <li>
+                    <strong>Zutaten speichern und passende Rezepte finden:</strong>
+                    <p>Klicke auf den <strong>Kühlschrank-Button</strong>, um eine Liste der Zutaten zu erstellen, die du bereits zu Hause hast. Basierend auf diesen Zutaten werden dir passende Rezepte vorgeschlagen.</p>
+                </li>
+                <li>
+                    <strong>Rezepte auswählen und zum Wochenkalender hinzufügen:</strong>
+                    <p>Wenn du auf ein Rezept klickst, wirst du automatisch zum <strong>Wochenessensplaner</strong> weitergeleitet. Das Rezept wird dort bereits vorausgewählt, sodass du es direkt zu deinem Wochenkalender hinzufügen kannst.</p>
+                </li>
+                <li>
+                    <strong>Rezepte planen oder eigene Mahlzeiten erstellen:</strong>
+                    <p>Falls du keine vorhandenen Zutaten davor speichern möchtest, kannst du den <strong>Kochbuch-Button</strong> nutzen, um den <strong>Wochenessensplaner</strong> zu öffnen. Dort kannst du:</p>
+                    <ul>
+                        <li>Vorhandene Mahlzeiten auswählen,</li>
+                        <li>Eigene Rezepte erstellen und individuell planen,</li>
+                        <li>Geplante Rezepte den jeweiligen Tagen der Woche zuweisen.</li>
+                        <li>Die Zutaten der ausgewählten Rezepte in die <strong>Einkaufsliste</strong> hinzufügen.</li>
+                    </ul>
+                    <p>Zutaten, die bereits im Kühlschrank gespeichert sind, werden herausgefiltert, und nicht erneut zur Einkaufsliste hinzugefügt.</p>
+                </li>
+                <li>
+                    <strong>Rezepte favorisieren:</strong>
+                    <p>Dir gefällt ein Rezept besonders gut? Klicke einfach auf das <strong>Herz-Icon</strong>, um es zu deinen Favoriten hinzuzufügen. Über den Herz-Button kannst du später deine Favoriten ansehen und erneut verwenden.</p>
+                </li>
+                <li>
+                    <strong>Wochenkalender exportieren:</strong>
+                    <p>Nachdem du deine Woche geplant hast, kannst du ein Startdatum auswählen und den Wochenkalender als Datei exportieren. Diese Datei kannst du dann in Kalender-Apps wie <strong>Google Calendar</strong> oder <strong>Outlook</strong> importieren.</p>
+                </li>
+                <li>
+                    <strong>Statistiken ansehen:</strong>
+                    <p>Nach dem Planen deiner Woche kannst du auf den <strong>Statistik-Button</strong> klicken, um einen Überblick über deine Kochgewohnheiten der jeweiligen Woche zu erhalten. Hier siehst du beispielsweise:</p>
+                    <ul>
+                        <li>Wie viele Gerichte du geplant hast,</li>
+                        <li>Welche Kategorien (z. B. vegan, vegetarisch, international) am meisten vertreten sind.</li>
+                    </ul>
+                </li>
+                <li>
+                    <strong>Deine Woche perfekt organisiert:</strong>
+                    <p>Mit diesen Schritten ist deine Woche perfekt geplant – von den Zutaten über die Rezepte bis hin zu deinem persönlichen Wochenkalender.</p>
+                </li>
+            </ol>
+        </div>
+
+    </div>
+</main>
+<script src="script.js"></script>
+
+</body>
+</html>
